@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>João Pedro — Design & Engenharia Web</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            serif: ['Instrument Serif', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* ==========================================
+       4 ATMOSFERAS DE DESIGN (ECLETISMO REAL)
+    ========================================== */
+    :root, [data-theme="editorial"] {
+      --bg-page: #F5F2EB;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #EAE5D9;
+      --text-main: #121211;
+      --text-muted: #5A5751;
+      --border-color: #D6D0C2;
+      --accent: #C84B31;
+      --accent-text: #FFFFFF;
+      --grid-line: rgba(18, 18, 17, 0.045);
+      --spotlight: rgba(200, 75, 49, 0.09);
+    }
+
+    [data-theme="obsidian"] {
+      --bg-page: #08080A;
+      --bg-card: #111114;
+      --bg-subtle: #19191E;
+      --text-main: #F4F4F5;
+      --text-muted: #9898A3;
+      --border-color: #25252C;
+      --accent: #EAB308;
+      --accent-text: #09090B;
+      --grid-line: rgba(255, 255, 255, 0.035);
+      --spotlight: rgba(234, 179, 8, 0.12);
+    }
+
+    [data-theme="cobalt"] {
+      --bg-page: #070D19;
+      --bg-card: #0D1629;
+      --bg-subtle: #14213D;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --border-color: #1D2F52;
+      --accent: #38BDF8;
+      --accent-text: #061021;
+      --grid-line: rgba(56, 189, 248, 0.05);
+      --spotlight: rgba(56, 189, 248, 0.14);
+    }
+
+    [data-theme="monochrome"] {
+      --bg-page: #FAFAFA;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F0F0F0;
+      --text-main: #09090B;
+      --text-muted: #52525B;
+      --border-color: #E4E4E7;
+      --accent: #09090B;
+      --accent-text: #FFFFFF;
+      --grid-line: rgba(0, 0, 0, 0.04);
+      --spotlight: rgba(0, 0, 0, 0.06);
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.45s ease;
+      overflow-x: hidden;
+      background-image: 
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    /* Textura Orgânica Sutil (Anti-IA) */
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.028;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    .theme-card {
+      background-color: var(--bg-card);
+      border-color: var(--border-color);
+      transition: background-color 0.4s ease, border-color 0.4s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    }
+
+    .theme-subtle {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-color);
+      transition: background-color 0.4s ease, border-color 0.4s ease;
+    }
+
+    .theme-muted { color: var(--text-muted); }
+    .theme-border { border-color: var(--border-color); }
+    .theme-accent-bg {
+      background-color: var(--accent);
+      color: var(--accent-text);
+      transition: background-color 0.3s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .theme-accent-text { color: var(--accent); }
+
+    /* ==========================================
+       PRELOADER DE ENTRADA
+    ========================================== */
+    #preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: #121211;
+      color: #F5F2EB;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 2rem;
+      transition: transform 0.75s cubic-bezier(0.76, 0, 0.24, 1);
+    }
+    #preloader.done {
+      transform: translateY(-100%);
+      pointer-events: none;
+    }
+
+    /* ==========================================
+       MÁSCARA DE REVELAÇÃO DE TEXTO (LINE MASK)
+    ========================================== */
+    .line-mask {
+      overflow: hidden;
+      display: block;
+    }
+    .line-inner {
+      display: block;
+      transform: translateY(110%);
+      transition: transform 0.85s cubic-bezier(0.16, 1, 0.36, 1);
+    }
+    body.loaded .line-inner {
+      transform: translateY(0);
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.36, 1), transform 0.8s cubic-bezier(0.16, 1, 0.36, 1);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Spotlight nos cards */
+    .spotlight-card {
+      position: relative;
+      overflow: hidden;
+    }
+    .spotlight-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(550px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), var(--spotlight), transparent 45%);
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .spotlight-card:hover::before { opacity: 1; }
+
+    /* Marquee */
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    .animate-marquee {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 28s linear infinite;
+    }
+    .marquee-wrapper:hover .animate-marquee { animation-play-state: paused; }
+
+    /* Range Slider Customizado */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-color);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: -7px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-stone-900 selection:text-white">
+
+  <!-- TEXTURA ORGÂNICA -->
+  <div class="grain-overlay"></div>
+
+  <!-- PRELOADER CINEMATOGRÁFICO -->
+  <div id="preloader">
+    <div class="flex justify-between items-center font-mono text-xs uppercase tracking-widest text-stone-400">
+      <span>João Pedro • Studio</span>
+      <span>Portfólio 2026</span>
+    </div>
+    <div class="my-auto flex items-center gap-4">
+      <div class="w-12 h-12 rounded-full border border-stone-700 flex items-center justify-center font-serif italic text-2xl text-white">
+        J
+      </div>
+      <div>
+        <p class="font-serif text-3xl sm:text-4xl text-white">Design & Engenharia Web</p>
+        <p class="font-mono text-xs text-stone-400">Carregando experiências...</p>
+      </div>
+    </div>
+    <div class="flex justify-between items-end">
+      <span class="font-mono text-xs text-stone-500">BELO HORIZONTE — BR</span>
+      <span id="loader-percent" class="font-mono text-4xl sm:text-6xl font-bold text-white">00%</span>
+    </div>
+  </div>
+
+  <!-- BARRA DE PROGRESSO DE LEITURA -->
+  <div id="scroll-progress" class="fixed top-0 left-0 h-[3px] z-50 theme-accent-bg" style="width: 0%;"></div>
+
+  <!-- HEADER FIXO -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl border-b theme-border" style="background-color: color-mix(in srgb, var(--bg-page) 84%, transparent);">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="w-9 h-9 rounded-full border theme-border theme-card flex items-center justify-center font-serif italic text-xl font-bold shadow-xs group-hover:rotate-12 transition duration-300">
+          J
+        </div>
+        <div class="leading-tight">
+          <span class="block font-bold text-sm tracking-tight">João Pedro</span>
+          <span class="block font-mono text-[10px] uppercase tracking-widest theme-muted">@jotadesenvolvedor</span>
+        </div>
+      </a>
+
+      <!-- Seletor de 4 Atmosferas -->
+      <div class="hidden md:flex items-center gap-1 p-1 rounded-full border theme-border theme-subtle">
+        <button type="button" onclick="setTheme('editorial', this)" class="theme-btn theme-accent-bg font-mono text-[10px] uppercase px-3 py-1 rounded-full font-semibold transition cursor-pointer">
+          Editorial
+        </button>
+        <button type="button" onclick="setTheme('obsidian', this)" class="theme-btn font-mono text-[10px] uppercase px-3 py-1 rounded-full font-semibold transition cursor-pointer opacity-60 hover:opacity-100">
+          Obsidian
+        </button>
+        <button type="button" onclick="setTheme('cobalt', this)" class="theme-btn font-mono text-[10px] uppercase px-3 py-1 rounded-full font-semibold transition cursor-pointer opacity-60 hover:opacity-100">
+          Blueprint
+        </button>
+        <button type="button" onclick="setTheme('monochrome', this)" class="theme-btn font-mono text-[10px] uppercase px-3 py-1 rounded-full font-semibold transition cursor-pointer opacity-60 hover:opacity-100">
+          Swiss
+        </button>
+      </div>
+
+      <a href="#contato" class="theme-accent-bg font-mono text-[11px] uppercase tracking-wider font-semibold px-4 py-2.5 rounded-lg hover:scale-[1.03] active:scale-[0.98] transition">
+        Orçamento →
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-24 space-y-24">
+
+    <!-- HERO SECTION -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-end border-b theme-border pb-14">
+      <div class="lg:col-span-8 space-y-6">
+        <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border theme-border theme-card shadow-xs">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          </span>
+          <span class="font-mono text-[11px] uppercase tracking-wider">Agenda aberta • Entrega expressa em até 48h</span>
+        </div>
+
+        <h1 class="font-serif text-5xl sm:text-7xl leading-[0.95] tracking-tight">
+          <span class="line-mask"><span class="line-inner" style="transition-delay: 0.05s;">Interfaces digitais</span></span>
+          <span class="line-mask"><span class="line-inner italic theme-accent-text" style="transition-delay: 0.14s;">sob medida para</span></span>
+          <span class="line-mask"><span class="line-inner" style="transition-delay: 0.23s;">vender todos os dias.</span></span>
+        </h1>
+
+        <p class="text-base sm:text-lg theme-muted max-w-2xl leading-relaxed">
+          Sou <strong style="color: var(--text-main);">João Pedro</strong>. Construo cardápios digitais, páginas de agendamento e sistemas web rápidos — projetados para eliminar taxas de aplicativos terceiros e converter visitantes direto no seu WhatsApp.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3.5 pt-2">
+          <a href="#projetos" class="magnetic-btn theme-accent-bg font-mono text-xs uppercase tracking-wider font-semibold px-6 py-4 rounded-xl shadow-lg hover:opacity-95 transition inline-flex items-center gap-2">
+            <span>Testar Projetos ao Vivo</span>
+            <span>↓</span>
+          </a>
+          <a href="#calculadora" class="theme-card border theme-border font-mono text-xs uppercase tracking-wider font-semibold px-6 py-4 rounded-xl hover:opacity-80 transition">
+            Calcular Economia
+          </a>
+        </div>
+      </div>
+
+      <!-- Card Lateral Interativo de Ecletismo -->
+      <div class="lg:col-span-4">
+        <div class="spotlight-card theme-card border theme-border rounded-2xl p-6 space-y-5 shadow-xs">
+          <div class="flex items-center justify-between border-b theme-border pb-4">
+            <span class="font-mono text-[11px] uppercase tracking-wider theme-muted">Direção de Arte</span>
+            <span class="font-mono text-xs font-semibold theme-accent-text">Interativo</span>
+          </div>
+
+          <p class="text-xs sm:text-sm theme-muted leading-relaxed">
+            Não uso templates engessados. Clique abaixo para alternar a identidade visual desta página entre 4 estilos diferentes:
+          </p>
+
+          <div class="grid grid-cols-2 gap-2 relative z-10">
+            <button type="button" onclick="setTheme('editorial')" class="border theme-border rounded-lg py-2.5 px-2 text-center font-mono text-[10px] uppercase font-bold hover:scale-[1.03] transition cursor-pointer" style="background:#F5F2EB; color:#121211;">
+              01. Editorial
+            </button>
+            <button type="button" onclick="setTheme('obsidian')" class="border theme-border rounded-lg py-2.5 px-2 text-center font-mono text-[10px] uppercase font-bold hover:scale-[1.03] transition cursor-pointer" style="background:#111114; color:#EAB308;">
+              02. Dark Luxury
+            </button>
+            <button type="button" onclick="setTheme('cobalt')" class="border theme-border rounded-lg py-2.5 px-2 text-center font-mono text-[10px] uppercase font-bold hover:scale-[1.03] transition cursor-pointer" style="background:#0D1629; color:#38BDF8;">
+              03. Blueprint
+            </button>
+            <button type="button" onclick="setTheme('monochrome')" class="border theme-border rounded-lg py-2.5 px-2 text-center font-mono text-[10px] uppercase font-bold hover:scale-[1.03] transition cursor-pointer" style="background:#FFFFFF; color:#09090B;">
+              04. Swiss Clean
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TICKER EDITORIAL -->
+    <div class="marquee-wrapper overflow-hidden py-3.5 border-y theme-border select-none">
+      <div class="animate-marquee flex items-center gap-8 font-mono text-xs uppercase tracking-widest theme-muted">
+        <span>Cardápios Digitais</span>
+        <span class="theme-accent-text">✦</span>
+        <span>Agendamento Inteligente</span>
+        <span class="theme-accent-text">✦</span>
+        <span>Pagamento Único</span>
+        <span class="theme-accent-text">✦</span>
+        <span>Checkout no WhatsApp</span>
+        <span class="theme-accent-text">✦</span>
+        <span>Painel Administrativo</span>
+        <span class="theme-accent-text">✦</span>
+        <span>Mobile-First</span>
+        <span class="theme-accent-text">✦</span>
+        <span>Cardápios Digitais</span>
+        <span class="theme-accent-text">✦</span>
+        <span>Agendamento Inteligente</span>
+        <span class="theme-accent-text">✦</span>
+        <span>Pagamento Único</span>
+        <span class="theme-accent-text">✦</span>
+        <span>Checkout no WhatsApp</span>
+        <span class="theme-accent-text">✦</span>
+        <span>Painel Administrativo</span>
+        <span class="theme-accent-text">✦</span>
+        <span>Mobile-First</span>
+        <span class="theme-accent-text">✦</span>
+      </div>
+    </div>
+
+    <!-- SEÇÃO 01: SHOWCASE COM MOCKUP DE CELULAR -->
+    <section id="projetos" class="space-y-10 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest theme-accent-text font-semibold">01 / Projetos Selecionados</span>
+          <h2 class="font-serif text-4xl sm:text-5xl mt-1">Sistemas prontos para rodar</h2>
+        </div>
+        <p class="text-xs sm:text-sm theme-muted max-w-sm">
+          Projetos reais desenvolvidos com foco em velocidade, estética autoral e conversão no celular.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        
+        <!-- CASE 01: BRAVA BURGER -->
+        <article class="spotlight-card theme-card border theme-border rounded-3xl overflow-hidden flex flex-col justify-between group shadow-sm hover:shadow-2xl">
+          <div>
+            <!-- Palco Visual com Mockup Mobile -->
+            <div class="h-72 bg-zinc-950 relative overflow-hidden flex items-end justify-center pt-6 px-6 border-b theme-border">
+              <div class="absolute inset-0 opacity-30 bg-[radial-gradient(#f59e0b_1px,transparent_1px)] [background-size:16px_16px]"></div>
+              
+              <!-- Moldura de Smartphone -->
+              <div class="w-56 h-64 bg-zinc-900 rounded-t-[28px] border-t-[5px] border-x-[5px] border-zinc-800 shadow-2xl overflow-hidden relative z-10 group-hover:-translate-y-2 transition duration-500">
+                <!-- Ilha Dinâmica -->
+                <div class="w-16 h-3.5 bg-black rounded-full mx-auto mt-2 mb-2"></div>
+                <img 
+                  src="https://images.unsplash.com/photo-1550547660-d9450f859349?w=600&q=85" 
+                  alt="Brava Burger Preview" 
+                  class="w-full h-28 object-cover brightness-90"
+                />
+                <div class="p-3 space-y-1.5 text-left">
+                  <span class="inline-block bg-amber-500/20 text-amber-400 font-mono text-[9px] px-1.5 py-0.5 rounded">ABERTO AGORA</span>
+                  <p class="font-bold text-xs text-white">Brava Burger® Craft</p>
+                  <p class="text-[10px] text-zinc-400 line-clamp-2">Cardápio com adicionais, cupom PRIMEIRA10 e comanda no WhatsApp.</p>
+                </div>
+              </div>
+
+              <span class="absolute top-3.5 left-3.5 bg-black/80 backdrop-blur-md text-amber-400 font-mono text-[10px] uppercase px-2.5 py-1 rounded border border-white/10 z-20">
+                Gastronomia
+              </span>
+            </div>
+
+            <div class="p-6 space-y-3 relative z-10">
+              <div class="flex items-center justify-between">
+                <h3 class="font-serif text-3xl">Brava Burger®</h3>
+                <span class="font-mono text-xs theme-muted">CASE 01</span>
+              </div>
+              <p class="text-sm theme-muted leading-relaxed">
+                Cardápio digital completo para hamburguerias e pizzarias substituírem taxas de aplicativos. Inclui carrinho inteligente, adicionais, cálculo de troco e painel administrativo para editar preços.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-6 pt-0 flex gap-2.5 relative z-10">
+            <a id="link-burger" href="#" target="_blank" class="flex-1 theme-accent-bg font-mono text-xs uppercase tracking-wider font-semibold py-3.5 px-4 rounded-xl flex items-center justify-between hover:opacity-95 transition">
+              <span>Abrir Projeto</span>
+              <span>↗</span>
+            </a>
+            <button type="button" onclick="openPreviewModal('burger')" class="theme-subtle border theme-border font-mono text-xs uppercase font-semibold px-4 py-3.5 rounded-xl hover:opacity-80 transition cursor-pointer" title="Visualizar aqui">
+              Preview
+            </button>
+          </div>
+        </article>
+
+        <!-- CASE 02: BARBER & CO. STUDIO -->
+        <article class="spotlight-card theme-card border theme-border rounded-3xl overflow-hidden flex flex-col justify-between group shadow-sm hover:shadow-2xl">
+          <div>
+            <!-- Palco Visual com Mockup Mobile -->
+            <div class="h-72 bg-[#EAE5D9] relative overflow-hidden flex items-end justify-center pt-6 px-6 border-b theme-border">
+              <div class="absolute inset-0 opacity-40 bg-[radial-gradient(#141413_1px,transparent_1px)] [background-size:16px_16px]"></div>
+              
+              <!-- Moldura de Smartphone -->
+              <div class="w-56 h-64 bg-[#F6F4EF] rounded-t-[28px] border-t-[5px] border-x-[5px] border-stone-800 shadow-2xl overflow-hidden relative z-10 group-hover:-translate-y-2 transition duration-500">
+                <div class="w-16 h-3.5 bg-stone-900 rounded-full mx-auto mt-2 mb-2"></div>
+                <img 
+                  src="https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=600&q=85" 
+                  alt="Barber & Co. Preview" 
+                  class="w-full h-28 object-cover"
+                />
+                <div class="p-3 space-y-1.5 text-left">
+                  <span class="inline-block bg-stone-900 text-stone-50 font-mono text-[9px] px-1.5 py-0.5 rounded">ESTÉTICA EDITORIAL</span>
+                  <p class="font-serif text-base text-stone-900 leading-tight">Barber & Co. Studio</p>
+                  <p class="text-[10px] text-stone-600 line-clamp-2">Agendamento em 3 etapas com múltipla escolha e gestão de preços.</p>
+                </div>
+              </div>
+
+              <span class="absolute top-3.5 left-3.5 bg-stone-900 text-stone-50 font-mono text-[10px] uppercase px-2.5 py-1 rounded z-20">
+                Serviços & Estética
+              </span>
+            </div>
+
+            <div class="p-6 space-y-3 relative z-10">
+              <div class="flex items-center justify-between">
+                <h3 class="font-serif text-3xl">Barber & Co. Studio</h3>
+                <span class="font-mono text-xs theme-muted">CASE 02</span>
+              </div>
+              <p class="text-sm theme-muted leading-relaxed">
+                Sistema editorial de agendamento rápido para barbearias, clínicas e profissionais liberais. Seleção de procedimentos, especialista, agenda automática e painel de gestão integrado.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-6 pt-0 flex gap-2.5 relative z-10">
+            <a id="link-barber" href="#" target="_blank" class="flex-1 theme-accent-bg font-mono text-xs uppercase tracking-wider font-semibold py-3.5 px-4 rounded-xl flex items-center justify-between hover:opacity-95 transition">
+              <span>Abrir Projeto</span>
+              <span>↗</span>
+            </a>
+            <button type="button" onclick="openPreviewModal('barber')" class="theme-subtle border theme-border font-mono text-xs uppercase font-semibold px-4 py-3.5 rounded-xl hover:opacity-80 transition cursor-pointer" title="Visualizar aqui">
+              Preview
+            </button>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- SEÇÃO 02: CALCULADORA INTERATIVA DE ECONOMIA (ARGUMENTO DE VENDA) -->
+    <section id="calculadora" class="spotlight-card theme-card border theme-border rounded-3xl p-6 sm:p-10 reveal shadow-xs">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+        <div class="lg:col-span-6 space-y-4">
+          <span class="font-mono text-xs uppercase tracking-widest theme-accent-text font-semibold">02 / Por que ter um sistema próprio?</span>
+          <h2 class="font-serif text-4xl sm:text-5xl leading-tight">
+            Veja quanto dinheiro fica na mesa com taxas de apps.
+          </h2>
+          <p class="text-sm theme-muted leading-relaxed">
+            Arraste o controle para simular o movimento mensal do seu negócio e compare o custo de depender de intermediários versus ter o seu próprio canal direto.
+          </p>
+
+          <div class="pt-3 space-y-3">
+            <div class="flex justify-between items-center">
+              <span class="font-mono text-xs uppercase theme-muted">Pedidos / Atendimentos por mês:</span>
+              <span id="calc-orders-display" class="font-mono text-lg font-bold theme-accent-text">150 pedidos</span>
+            </div>
+            <input type="range" id="orders-slider" min="30" max="600" step="10" value="150" oninput="updateSavingsCalc()" class="w-full" />
+            <div class="flex justify-between font-mono text-[10px] theme-muted">
+              <span>30 / mês</span>
+              <span>300 / mês</span>
+              <span>600 / mês</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="theme-subtle border theme-border rounded-2xl p-5 space-y-2">
+            <span class="font-mono text-[10px] uppercase theme-muted">Perda estimada em taxas (15%)</span>
+            <p id="calc-loss-year" class="font-mono text-2xl sm:text-3xl font-bold text-red-500">R$ 9.450/ano</p>
+            <p class="text-xs theme-muted">Considerando ticket médio de R$ 35 por cliente.</p>
+          </div>
+
+          <div class="theme-card border-2 rounded-2xl p-5 space-y-2" style="border-color: var(--accent);">
+            <span class="font-mono text-[10px] uppercase theme-accent-text font-bold">Com seu próprio sistema</span>
+            <p class="font-mono text-2xl sm:text-3xl font-bold">R$ 0 / mês</p>
+            <p class="text-xs theme-muted">Investimento único a partir de R$ 150. O lucro fica 100% com você.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 03: FORMATOS & INVESTIMENTO -->
+    <section class="space-y-8 reveal">
+      <div>
+        <span class="font-mono text-xs uppercase tracking-widest theme-accent-text font-semibold">03 / Soluções & Prazos</span>
+        <h2 class="font-serif text-4xl sm:text-5xl mt-1">Investimento claro e direto</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="spotlight-card theme-card border theme-border rounded-2xl p-6 flex flex-col justify-between space-y-6 hover:-translate-y-1 transition duration-300">
+          <div class="space-y-3 relative z-10">
+            <span class="font-mono text-xs theme-muted">01. AGENDA & VITRINE</span>
+            <h3 class="font-serif text-2xl">Página de Agendamento</h3>
+            <p class="text-xs sm:text-sm theme-muted leading-relaxed">
+              Para barbearias, manicures, clínicas e psicólogos. O cliente escolhe o serviço, vê valores e envia o horário direto para o seu WhatsApp.
+            </p>
+          </div>
+          <div class="pt-4 border-t theme-border flex items-baseline justify-between relative z-10">
+            <span class="font-mono text-xs theme-muted">Prazo: 24h</span>
+            <span class="font-mono text-base font-bold">R$ 150</span>
+          </div>
+        </div>
+
+        <div class="spotlight-card theme-card border-2 rounded-2xl p-6 flex flex-col justify-between space-y-6 relative hover:-translate-y-1 transition duration-300 shadow-md" style="border-color: var(--accent);">
+          <div class="space-y-3 relative z-10">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs theme-accent-text font-semibold">02. MAIS VENDIDO</span>
+              <span class="theme-accent-bg font-mono text-[9px] uppercase px-2 py-0.5 rounded font-bold">Zero Taxa</span>
+            </div>
+            <h3 class="font-serif text-2xl">Cardápio Digital Completo</h3>
+            <p class="text-xs sm:text-sm theme-muted leading-relaxed">
+              Para hamburguerias, pizzarias, açaiterias e marmitarias. Carrinho completo, adicionais, cupom de desconto e painel para editar preços no celular.
+            </p>
+          </div>
+          <div class="pt-4 border-t theme-border flex items-baseline justify-between relative z-10">
+            <span class="font-mono text-xs theme-muted">Prazo: 48h</span>
+            <span class="font-mono text-base font-bold">R$ 200</span>
+          </div>
+        </div>
+
+        <div class="spotlight-card theme-card border theme-border rounded-2xl p-6 flex flex-col justify-between space-y-6 hover:-translate-y-1 transition duration-300">
+          <div class="space-y-3 relative z-10">
+            <span class="font-mono text-xs theme-muted">03. SOB MEDIDA</span>
+            <h3 class="font-serif text-2xl">Site & Orçamento Online</h3>
+            <p class="text-xs sm:text-sm theme-muted leading-relaxed">
+              Páginas institucionais ou geradores de orçamento interativos para oficinas, assistências técnicas, lojas e prestadores de serviço.
+            </p>
+          </div>
+          <div class="pt-4 border-t theme-border flex items-baseline justify-between relative z-10">
+            <span class="font-mono text-xs theme-muted">Prazo: 48h</span>
+            <span class="font-mono text-base font-bold">R$ 220</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 04: BRIEFING RÁPIDO PARA WHATSAPP -->
+    <section id="contato" class="spotlight-card theme-card border theme-border rounded-3xl p-6 sm:p-10 reveal shadow-sm">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+        <div class="lg:col-span-6 space-y-4">
+          <span class="font-mono text-xs uppercase tracking-widest theme-accent-text font-semibold">04 / Contato Direto</span>
+          <h2 class="font-serif text-4xl sm:text-5xl leading-tight">
+            Vamos colocar o seu negócio no ar essa semana?
+          </h2>
+          <p class="text-sm theme-muted leading-relaxed">
+            Preencha ao lado o nome da sua empresa e o que você precisa. Você será direcionado para o meu WhatsApp com a mensagem pronta.
+          </p>
+          <div class="pt-2 space-y-1.5 font-mono text-xs theme-muted">
+            <p>✓ Você aprova o visual antes da entrega final</p>
+            <p>✓ Link pronto para colocar na bio do Instagram</p>
+            <p>✓ Suporte direto comigo pelo WhatsApp</p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 theme-subtle border theme-border rounded-2xl p-5 sm:p-6 space-y-4">
+          <div>
+            <label class="block font-mono text-[11px] uppercase theme-muted mb-1.5">Seu Nome ou Empresa</label>
+            <input type="text" id="lead-name" placeholder="Ex: Carlos — Burger do Bairro" class="w-full theme-card border theme-border rounded-xl px-3.5 py-3 text-sm focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block font-mono text-[11px] uppercase theme-muted mb-1.5">Tipo de Projeto</label>
+            <select id="lead-project" class="w-full theme-card border theme-border rounded-xl px-3.5 py-3 text-sm focus:outline-none">
+              <option value="Cardápio Digital com Pedido no WhatsApp">Cardápio Digital com Pedido no WhatsApp</option>
+              <option value="Página de Agendamento / Link Profissional">Página de Agendamento / Link Profissional</option>
+              <option value="Site Institucional / Gerador de Orçamento">Site Institucional / Gerador de Orçamento</option>
+              <option value="Outro Projeto Personalizado">Outro Projeto Personalizado</option>
+            </select>
+          </div>
+
+          <button type="button" onclick="contactWhatsApp()" class="w-full theme-accent-bg font-mono text-xs uppercase tracking-wider font-bold py-4 rounded-xl hover:opacity-95 active:scale-[0.99] transition cursor-pointer shadow-md">
+            Chamar João Pedro no WhatsApp →
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- RODAPÉ -->
+  <footer class="border-t theme-border py-8">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs theme-muted">
+      <p>© 2026 <strong style="color: var(--text-main);">João Pedro</strong> — Design & Engenharia Web.</p>
+      <a href="#" class="font-mono text-[11px] uppercase hover:opacity-80">Voltar ao topo ↑</a>
+    </div>
+  </footer>
+
+  <!-- MODAL DE PREVIEW RÁPIDO (TESTAR O SITE SEM SAIR DO PORTFÓLIO) -->
+  <div id="preview-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-zinc-900 border border-zinc-700 w-full max-w-md h-[88vh] rounded-3xl overflow-hidden flex flex-col shadow-2xl">
+      <div class="bg-zinc-950 px-4 py-3 border-b border-zinc-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span id="preview-title" class="font-mono text-[11px] text-zinc-400 ml-2">Preview Mobile</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <a id="preview-external" href="#" target="_blank" class="font-mono text-[10px] uppercase text-amber-400 hover:underline">Abrir aba ↗</a>
+          <button type="button" onclick="closePreviewModal()" class="text-zinc-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+        </div>
+      </div>
+      <iframe id="preview-iframe" src="" class="w-full flex-1 bg-white"></iframe>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // CONFIGURAÇÃO DO SEU PORTFÓLIO (EDITE ESTAS 3 LINHAS)
+    // ========================================================
+    const MY_WHATSAPP = "5531989488129"; // Seu número com 55 + DDD
+    const URL_BRAVA_BURGER = "https://brava-burguer.vercel.app"; // Cole seu link real da Vercel
+    const URL_BARBER_STUDIO = "https://barber-studio.vercel.app"; // Cole seu link real da Vercel
+
+    document.getElementById("link-burger").href = URL_BRAVA_BURGER;
+    document.getElementById("link-barber").href = URL_BARBER_STUDIO;
+
+    // 1. Preloader Rápido (00 -> 100%)
+    let count = 0;
+    const loaderEl = document.getElementById("loader-percent");
+    const preloader = document.getElementById("preloader");
+    const loaderInterval = setInterval(() => {
+      count += Math.floor(Math.random() * 18) + 12;
+      if (count >= 100) {
+        count = 100;
+        loaderEl.innerText = "100%";
+        clearInterval(loaderInterval);
+        setTimeout(() => {
+          preloader.classList.add("done");
+          document.body.classList.add("loaded");
+        }, 220);
+      } else {
+        loaderEl.innerText = String(count).padStart(2, "0") + "%";
+      }
+    }, 45);
+
+    // 2. Alternador de Tema
+    function setTheme(themeName, btnElement) {
+      document.documentElement.setAttribute("data-theme", themeName);
+      document.querySelectorAll(".theme-btn").forEach(btn => {
+        btn.classList.remove("theme-accent-bg");
+        btn.classList.add("opacity-60");
+      });
+      if (btnElement) {
+        btnElement.classList.add("theme-accent-bg");
+        btnElement.classList.remove("opacity-60");
+      }
+    }
+
+    // 3. Barra de Progresso
+    window.addEventListener("scroll", () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+      document.getElementById("scroll-progress").style.width = `${progress}%`;
+    });
+
+    // 4. Scroll Reveal
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add("is-visible");
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
+
+    // 5. Spotlight nos Cards
+    document.querySelectorAll(".spotlight-card").forEach(card => {
+      card.addEventListener("mousemove", (e) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty("--mouse-x", `${e.clientX - rect.left}px`);
+        card.style.setProperty("--mouse-y", `${e.clientY - rect.top}px`);
+      });
+    });
+
+    // 6. Calculadora de Economia
+    function updateSavingsCalc() {
+      const orders = parseInt(document.getElementById("orders-slider").value);
+      document.getElementById("calc-orders-display").innerText = `${orders} pedidos`;
+      const ticketMedio = 35;
+      const taxaApp = 0.15;
+      const perdaAnual = orders * ticketMedio * taxaApp * 12;
+      document.getElementById("calc-loss-year").innerText = perdaAnual.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+        maximumFractionDigits: 0
+      }) + "/ano";
+    }
+
+    // 7. Modal de Preview Mobile
+    function openPreviewModal(project) {
+      const modal = document.getElementById("preview-modal");
+      const iframe = document.getElementById("preview-iframe");
+      const title = document.getElementById("preview-title");
+      const extLink = document.getElementById("preview-external");
+
+      if (project === "burger") {
+        title.innerText = "Brava Burger® — Mobile View";
+        iframe.src = URL_BRAVA_BURGER;
+        extLink.href = URL_BRAVA_BURGER;
+      } else {
+        title.innerText = "Barber & Co. — Mobile View";
+        iframe.src = URL_BARBER_STUDIO;
+        extLink.href = URL_BARBER_STUDIO;
+      }
+      modal.classList.remove("hidden");
+    }
+
+    function closePreviewModal() {
+      document.getElementById("preview-modal").classList.add("hidden");
+      document.getElementById("preview-iframe").src = "";
+    }
+
+    // 8. WhatsApp
+    function contactWhatsApp() {
+      const name = document.getElementById("lead-name").value.trim() || "Visitante do Portfólio";
+      const project = document.getElementById("lead-project").value;
+      let msg = `Olá João Pedro! Vi seu portfólio e gostaria de conversar sobre um projeto.\n\n*Nome/Empresa:* ${name}\n*Interesse:* ${project}`;
+      window.open(`https://wa.me/${MY_WHATSAPP}?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+  </script>
+</body>
+</html>
