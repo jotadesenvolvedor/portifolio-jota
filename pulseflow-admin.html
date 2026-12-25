@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseFlow — Console de Operações</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: { extend: { fontFamily: { display: ['Space Grotesk', 'Inter', 'sans-serif'], sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] } } }
+    }
+  </script>
+  <style>
+    body { background: #09090b; color: #f4f4f5; font-family: 'Inter', sans-serif; }
+    .card { background: #0f0f12; border: 1px solid rgba(255,255,255,0.08); }
+    .nav-btn { transition: all .18s ease; }
+    .nav-btn.active { background: rgba(255,255,255,0.08); color: #ffffff; border-color: rgba(255,255,255,0.12); }
+    #toast { position: fixed; bottom: 20px; right: 20px; transform: translateY(16px); opacity: 0; pointer-events: none; transition: all .25s ease; z-index: 100; }
+    #toast.show { transform: translateY(0); opacity: 1; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Sidebar -->
+    <aside class="lg:w-60 shrink-0 border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#0b0b0e] p-4 flex flex-col justify-between gap-4">
+      <div class="space-y-6">
+        <div class="flex items-center justify-between px-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-7 h-7 rounded-lg bg-white text-black font-bold flex items-center justify-center text-xs">P</div>
+            <div class="leading-none">
+              <span class="block text-sm font-semibold tracking-tight text-white">PulseFlow</span>
+              <span class="block font-mono text-[9px] text-zinc-500 mt-0.5">WORKSPACE v2.4</span>
+            </div>
+          </div>
+          <span class="w-2 h-2 rounded-full bg-emerald-400" title="Online"></span>
+        </div>
+        <nav class="flex lg:flex-col gap-1 overflow-x-auto">
+          <button type="button" onclick="switchView('overview', this)" class="nav-btn active border border-transparent flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-white whitespace-nowrap">
+            <span>◱</span><span>Overview</span>
+          </button>
+          <button type="button" onclick="switchView('orders', this)" class="nav-btn border border-transparent flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-white whitespace-nowrap">
+            <span>☰</span><span>Pedidos</span>
+            <span id="nav-badge" class="ml-auto font-mono text-[9px] px-1.5 py-0.5 rounded bg-white/10 text-zinc-300">6</span>
+          </button>
+          <button type="button" onclick="switchView('customers', this)" class="nav-btn border border-transparent flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-white whitespace-nowrap">
+            <span>◎</span><span>Clientes</span>
+          </button>
+          <button type="button" onclick="switchView('finance', this)" class="nav-btn border border-transparent flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-white whitespace-nowrap">
+            <span>↗</span><span>Financeiro</span>
+          </button>
+        </nav>
+      </div>
+      <div class="hidden lg:block rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 space-y-1">
+        <p class="font-mono text-[9px] uppercase text-emerald-400">● Sistema estável</p>
+        <p class="text-[11px] text-zinc-400">Dados locais em tempo real prontos para Plug API.</p>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Topbar -->
+      <header class="h-14 border-b border-white/[0.08] px-4 sm:px-6 flex items-center justify-between gap-3 bg-[#09090b]/80 backdrop-blur-xl sticky top-0 z-20">
+        <h1 id="page-title" class="font-display text-base font-semibold text-white">Overview</h1>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="exportCSV()" class="font-mono text-[10px] uppercase px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:border-white/30 transition hidden sm:inline-flex">Exportar CSV</button>
+          <button type="button" onclick="openNewOrder()" class="bg-white text-black text-xs font-semibold px-3.5 py-1.5 rounded-lg hover:bg-zinc-200 transition">+ Novo Pedido</button>
+        </div>
+      </header>
+
+      <main class="p-4 sm:p-6 space-y-6 max-w-6xl w-full mx-auto">
+
+        <!-- OVERVIEW VIEW -->
+        <div id="view-overview" class="space-y-6">
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
+            <div class="card rounded-xl p-4 space-y-1">
+              <span class="font-mono text-[10px] uppercase text-zinc-500">Receita Total</span>
+              <p id="k-rev" class="font-display text-2xl font-semibold text-white tracking-tight">R$ 0</p>
+              <span class="font-mono text-[10px] text-emerald-400">+18.4% vs mês ant.</span>
+            </div>
+            <div class="card rounded-xl p-4 space-y-1">
+              <span class="font-mono text-[10px] uppercase text-zinc-500">Pedidos Ativos</span>
+              <p id="k-cnt" class="font-display text-2xl font-semibold text-white tracking-tight">0</p>
+              <span id="k-pend" class="font-mono text-[10px] text-amber-400">0 pendente(s)</span>
+            </div>
+            <div class="card rounded-xl p-4 space-y-1">
+              <span class="font-mono text-[10px] uppercase text-zinc-500">Ticket Médio</span>
+              <p id="k-avg" class="font-display text-2xl font-semibold text-white tracking-tight">R$ 0</p>
+              <span class="font-mono text-[10px] text-zinc-500">Média por venda</span>
+            </div>
+            <div class="card rounded-xl p-4 space-y-1">
+              <span class="font-mono text-[10px] uppercase text-zinc-500">Taxa Conclusão</span>
+              <p id="k-rate" class="font-display text-2xl font-semibold text-emerald-400 tracking-tight">0%</p>
+              <span class="font-mono text-[10px] text-zinc-500">Eficiência operacional</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-8 card rounded-xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-sm font-semibold text-white">Fluxo de Receita (7 dias)</h2>
+                  <p class="text-[11px] text-zinc-500">Consolidado de pedidos diretos e WhatsApp</p>
+                </div>
+                <span class="font-mono text-[10px] text-emerald-400 border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 rounded">LIVE</span>
+              </div>
+              <div class="relative h-60"><canvas id="line-chart"></canvas></div>
+            </div>
+            <div class="lg:col-span-4 card rounded-xl p-5 space-y-3">
+              <h2 class="text-sm font-semibold text-white">Distribuição por Status</h2>
+              <div class="relative h-48"><canvas id="bar-chart"></canvas></div>
+              <p class="text-[11px] text-zinc-500">Avance qualquer pedido na aba <strong class="text-zinc-300">Pedidos</strong> para atualizar.</p>
+            </div>
+          </div>
+
+          <div class="card rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-white">Atividade Recente</h2>
+              <button type="button" onclick="switchView('orders', document.querySelectorAll('.nav-btn')[1])" class="font-mono text-[10px] text-zinc-400 hover:text-white">Ver todos →</button>
+            </div>
+            <div id="recent-list" class="divide-y divide-white/[0.06]"></div>
+          </div>
+        </div>
+
+        <!-- ORDERS VIEW -->
+        <div id="view-orders" class="hidden space-y-4">
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input id="q-search" type="text" oninput="renderAll()" placeholder="Buscar por ID, cliente ou item..." class="flex-1 bg-[#0f0f12] border border-white/10 rounded-lg px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:border-white/30 focus:outline-none" />
+            <div class="flex gap-1.5 overflow-x-auto">
+              <button type="button" onclick="setStatusFilter('ALL', this)" class="sf-btn bg-white text-black font-mono text-[10px] uppercase px-3 py-2 rounded-lg font-semibold">Todos</button>
+              <button type="button" onclick="setStatusFilter('Pendente', this)" class="sf-btn border border-white/10 text-zinc-400 font-mono text-[10px] uppercase px-3 py-2 rounded-lg">Pendente</button>
+              <button type="button" onclick="setStatusFilter('Em preparo', this)" class="sf-btn border border-white/10 text-zinc-400 font-mono text-[10px] uppercase px-3 py-2 rounded-lg">Em preparo</button>
+              <button type="button" onclick="setStatusFilter('Concluído', this)" class="sf-btn border border-white/10 text-zinc-400 font-mono text-[10px] uppercase px-3 py-2 rounded-lg">Concluído</button>
+            </div>
+          </div>
+          <div class="card rounded-xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="border-b border-white/[0.08] font-mono text-[10px] uppercase text-zinc-500 bg-white/[0.02]">
+                  <tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Cliente</th><th class="px-4 py-3">Item</th><th class="px-4 py-3">Canal</th><th class="px-4 py-3">Valor</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Ação</th></tr>
+                </thead>
+                <tbody id="orders-tbody" class="divide-y divide-white/[0.05]"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- CUSTOMERS VIEW -->
+        <div id="view-customers" class="hidden space-y-4">
+          <div id="customers-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        </div>
+
+        <!-- FINANCE VIEW -->
+        <div id="view-finance" class="hidden space-y-4">
+          <div id="finance-bars" class="card rounded-xl p-6 space-y-5"></div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- New Order Modal -->
+  <div id="order-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="card w-full max-w-md rounded-2xl p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">Novo Pedido</h3>
+        <button type="button" onclick="closeNewOrder()" class="text-zinc-400 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <input id="n-client" type="text" placeholder="Nome do cliente" class="w-full bg-black/60 border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:border-white/40 focus:outline-none" />
+        <input id="n-item" type="text" placeholder="Produto ou serviço" class="w-full bg-black/60 border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:border-white/40 focus:outline-none" />
+        <div class="grid grid-cols-2 gap-3">
+          <input id="n-val" type="number" step="0.01" placeholder="Valor (R$)" class="w-full bg-black/60 border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:border-white/40 focus:outline-none" />
+          <select id="n-ch" class="w-full bg-black/60 border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:border-white/40 focus:outline-none">
+            <option>Site</option><option>WhatsApp</option><option>Balcão</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" onclick="addOrder()" class="w-full bg-white text-black text-xs font-semibold uppercase tracking-wider py-3 rounded-lg hover:bg-zinc-200 transition">Adicionar Pedido</button>
+    </div>
+  </div>
+
+  <div id="toast" class="font-mono text-[11px] px-4 py-2.5 rounded-lg bg-zinc-900 border border-white/20 text-white shadow-xl"></div>
+
+  <script>
+    let orders = [
+      { id: '#1041', client: 'Carlos Henrique', item: 'Combo Brava Duplo', channel: 'Site', value: 64.9, status: 'Concluído' },
+      { id: '#1042', client: 'Marina Souza', item: 'Limpeza de Pele Clínica', channel: 'WhatsApp', value: 150.0, status: 'Concluído' },
+      { id: '#1043', client: 'Pedro Lima', item: 'Ritual Corte + Barba', channel: 'Site', value: 65.0, status: 'Em preparo' },
+      { id: '#1044', client: 'Ana Beatriz', item: 'Peeling Renovador', channel: 'WhatsApp', value: 210.0, status: 'Pendente' },
+      { id: '#1045', client: 'Lucas Alves', item: 'Platinado Global', channel: 'Balcão', value: 130.0, status: 'Concluído' },
+      { id: '#1046', client: 'Fernanda Rocha', item: 'Drenagem Linfática', channel: 'Site', value: 140.0, status: 'Em preparo' }
+    ];
+    let nextId = 1047, statusFilter = 'ALL', lineChart = null, barChart = null;
+    const fmt = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); };
+
+    function badge(s) {
+      if (s === 'Concluído') return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+      if (s === 'Em preparo') return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+      return 'bg-zinc-500/15 text-zinc-300 border-zinc-500/30';
+    }
+
+    function switchView(name, btn) {
+      ['overview', 'orders', 'customers', 'finance'].forEach(v => document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const titles = { overview: 'Overview', orders: 'Pedidos', customers: 'Clientes', finance: 'Financeiro' };
+      document.getElementById('page-title').textContent = titles[name];
+    }
+
+    function setStatusFilter(val, btn) {
+      statusFilter = val;
+      document.querySelectorAll('.sf-btn').forEach(b => { b.classList.remove('bg-white', 'text-black', 'font-semibold'); b.classList.add('text-zinc-400', 'border', 'border-white/10'); });
+      btn.classList.add('bg-white', 'text-black', 'font-semibold'); btn.classList.remove('text-zinc-400', 'border', 'border-white/10');
+      renderAll();
+    }
+
+    function renderCharts(total) {
+      const days = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Hoje'];
+      const series = [420, 580, 510, 690, 840, 960, Math.round(total)];
+      if (lineChart) { lineChart.data.datasets[0].data = series; lineChart.update(); }
+      else {
+        const ctx = document.getElementById('line-chart').getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 220);
+        g.addColorStop(0, 'rgba(255,255,255,0.18)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        lineChart = new Chart(ctx, {
+          type: 'line',
+          data: { labels: days, datasets: [{ data: series, borderColor: '#f4f4f5', borderWidth: 2, backgroundColor: g, fill: true, tension: 0.35, pointRadius: 3, pointBackgroundColor: '#ffffff' }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#71717a', font: { size: 10 } } }, x: { grid: { display: false }, ticks: { color: '#a1a1aa', font: { size: 10 } } } } }
+        });
+      }
+      const stData = ['Pendente', 'Em preparo', 'Concluído'].map(st => orders.filter(o => o.status === st).reduce((a, b) => a + b.value, 0));
+      if (barChart) { barChart.data.datasets[0].data = stData; barChart.update(); }
+      else {
+        barChart = new Chart(document.getElementById('bar-chart').getContext('2d'), {
+          type: 'bar',
+          data: { labels: ['Pendente', 'Preparo', 'Concluído'], datasets: [{ data: stData, backgroundColor: ['#52525b', '#f59e0b', '#10b981'], borderRadius: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { display: false }, x: { grid: { display: false }, ticks: { color: '#a1a1aa', font: { size: 10 } } } } }
+        });
+      }
+    }
+
+    function renderAll() {
+      const total = orders.reduce((a, b) => a + b.value, 0);
+      const done = orders.filter(o => o.status === 'Concluído').length;
+      const pend = orders.filter(o => o.status === 'Pendente').length;
+      document.getElementById('k-rev').textContent = fmt(total);
+      document.getElementById('k-cnt').textContent = orders.length;
+      document.getElementById('k-pend').textContent = `${pend} pendente(s)`;
+      document.getElementById('k-avg').textContent = fmt(orders.length ? total / orders.length : 0);
+      document.getElementById('k-rate').textContent = `${orders.length ? Math.round((done / orders.length) * 100) : 0}%`;
+      document.getElementById('nav-badge').textContent = orders.length;
+
+      document.getElementById('recent-list').innerHTML = orders.slice(0, 4).map(o => `
+        <div class="py-2.5 flex items-center justify-between gap-3 text-xs">
+          <div class="min-w-0"><span class="font-medium text-white">${o.client}</span><span class="text-zinc-500"> — ${o.item}</span></div>
+          <div class="flex items-center gap-3 shrink-0"><span class="font-mono text-white">${fmt(o.value)}</span><span class="font-mono text-[9px] px-2 py-0.5 rounded-full border ${badge(o.status)}">${o.status}</span></div>
+        </div>`).join('');
+
+      const q = document.getElementById('q-search').value.trim().toLowerCase();
+      const filtered = orders.filter(o => (!q || o.client.toLowerCase().includes(q) || o.item.toLowerCase().includes(q) || o.id.toLowerCase().includes(q)) && (statusFilter === 'ALL' || o.status === statusFilter));
+      document.getElementById('orders-tbody').innerHTML = filtered.map(o => `
+        <tr class="hover:bg-white/[0.02] transition">
+          <td class="px-4 py-3 font-mono text-zinc-400">${o.id}</td>
+          <td class="px-4 py-3 font-medium text-white">${o.client}</td>
+          <td class="px-4 py-3 text-zinc-300">${o.item}</td>
+          <td class="px-4 py-3 text-zinc-400">${o.channel}</td>
+          <td class="px-4 py-3 font-mono font-semibold text-white">${fmt(o.value)}</td>
+          <td class="px-4 py-3"><span class="font-mono text-[10px] px-2 py-0.5 rounded-full border ${badge(o.status)}">${o.status}</span></td>
+          <td class="px-4 py-3 text-right"><button type="button" onclick="cycleStatus('${o.id}')" class="font-mono text-[10px] uppercase px-2.5 py-1 rounded border border-white/15 text-zinc-300 hover:bg-white hover:text-black transition">Avançar</button></td>
+        </tr>`).join('') || `<tr><td colspan="7" class="px-4 py-8 text-center text-zinc-500">Nenhum resultado.</td></tr>`;
+
+      const map = {};
+      orders.forEach(o => { if (!map[o.client]) map[o.client] = { count: 0, sum: 0, ch: o.channel }; map[o.client].count++; map[o.client].sum += o.value; });
+      document.getElementById('customers-grid').innerHTML = Object.entries(map).map(([name, info]) => `
+        <div class="card rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between"><span class="font-medium text-sm text-white">${name}</span><span class="font-mono text-[10px] text-zinc-500">${info.ch}</span></div>
+          <div class="flex items-baseline justify-between pt-2 border-t border-white/[0.06]">
+            <span class="font-mono text-[10px] text-zinc-400">${info.count} pedido(s)</span>
+            <span class="font-mono text-sm font-semibold text-white">${fmt(info.sum)}</span>
+          </div>
+        </div>`).join('');
+
+      const channels = ['Site', 'WhatsApp', 'Balcão'];
+      document.getElementById('finance-bars').innerHTML = `<h2 class="text-sm font-semibold text-white">Receita por Canal</h2>` + channels.map(ch => {
+        const sum = orders.filter(o => o.channel === ch).reduce((a, b) => a + b.value, 0);
+        const pct = total > 0 ? Math.round((sum / total) * 100) : 0;
+        return `<div class="space-y-1.5"><div class="flex justify-between text-xs"><span class="text-zinc-300">${ch}</span><span class="font-mono text-white">${fmt(sum)} (${pct}%)</span></div><div class="h-2 rounded-full bg-white/[0.06] overflow-hidden"><div class="h-full bg-white rounded-full transition-all duration-300" style="width:${pct}%"></div></div></div>`;
+      }).join('');
+
+      renderCharts(total);
+    }
+
+    function cycleStatus(id) {
+      const o = orders.find(x => x.id === id); if (!o) return;
+      const flow = ['Pendente', 'Em preparo', 'Concluído'];
+      o.status = flow[(flow.indexOf(o.status) + 1) % flow.length];
+      renderAll(); toast(`${o.id} → ${o.status}`);
+    }
+    function openNewOrder() { const m = document.getElementById('order-modal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeNewOrder() { const m = document.getElementById('order-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function addOrder() {
+      const c = document.getElementById('n-client').value.trim();
+      const it = document.getElementById('n-item').value.trim();
+      const v = parseFloat(document.getElementById('n-val').value);
+      const ch = document.getElementById('n-ch').value;
+      if (!c || !it || isNaN(v) || v <= 0) { toast('Preencha todos os campos'); return; }
+      orders.unshift({ id: `#${nextId++}`, client: c, item: it, channel: ch, value: v, status: 'Pendente' });
+      document.getElementById('n-client').value = ''; document.getElementById('n-item').value = ''; document.getElementById('n-val').value = '';
+      closeNewOrder(); renderAll(); toast('Pedido criado');
+    }
+    function exportCSV() {
+      const rows = [['ID','Cliente','Item','Canal','Valor','Status'], ...orders.map(o => [o.id, o.client, o.item, o.channel, o.value.toFixed(2), o.status])];
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const a = document.createElement('a'); a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv); a.download = 'pulseflow-pedidos.csv'; a.click();
+      toast('CSV exportado');
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
